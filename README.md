@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Golden Hour NYC
 
-## Getting Started
+Find the best sunset viewing spots in Manhattan and Jersey City, ranked nightly by real weather data and sun alignment.
 
-First, run the development server:
+## Stack
+
+**Next.js 15 App Router + Tailwind CSS + MapLibre GL JS, deployed on Vercel.**
+
+- **Next.js App Router** — API routes and pages in one framework, zero-config on Vercel, native `fetch` revalidation for 30-min weather caching.
+- **MapLibre GL JS** — open-source, uses OpenFreeMap dark tiles (free, no signup). Drop-in compatible with Mapbox GL if you want to upgrade.
+- **Open-Meteo** — free, no API key, accurate hourly cloud-layer breakdown (high/mid/low) which drives the scoring algorithm.
+- **suncalc** — tiny, no deps, gives sunset time + azimuth from lat/lng in one call.
+
+## Local dev
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). No env vars needed — Open-Meteo and OpenFreeMap tiles require no key.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Env vars
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Notes |
+|---|---|---|
+| `MAPBOX_TOKEN` | No | Only needed if you switch to Mapbox GL tiles. |
 
-## Learn More
+## Deploy to Vercel
 
-To learn more about Next.js, take a look at the following resources:
+1. Push to GitHub.
+2. Import into Vercel — auto-detects Next.js.
+3. No env vars required for the default MapLibre + OpenFreeMap setup.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  lib/
+    types.ts        — shared TypeScript interfaces
+    sun.ts          — suncalc wrapper: sunset time, golden hour window, azimuth
+    weather.ts      — Open-Meteo fetch with 30-min in-memory cache
+    scoring.ts      — pure scoring functions (cloud, visibility, azimuth)
+  app/
+    api/forecast/   — GET: today's top 3 + 7-day week for all spots
+    api/spots/[slug]/ — GET: spot detail + weekly forecast + best dates this year
+    page.tsx        — Home: sunset info, top 3, 7-day strip, all spots ranked
+    map/page.tsx    — Interactive map with colored pins and azimuth ray
+    spots/[slug]/   — Spot detail: score breakdown, mini-map, best dates
+data/
+  spots.json        — 12 seed spots with tuned azimuth values
+```
 
-## Deploy on Vercel
+## Tuning spot azimuths
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each spot in `data/spots.json` has `ideal_azimuth` (0=N, 90=E, 180=S, 270=W) and `viewing_arc` ([min, max]). Cross-check against [suncalc.org](https://www.suncalc.org) for target dates.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Notable windows:
+- **Gantry Plaza** (~300°): late May and late July, when sunset tracks NW down 46th St.
+- **Exchange Place / Hoboken** (~90°): face east — score on the golden light hitting Manhattan towers from the west.
+- **Top of the Rock** (360° arc): no obstructions, scores well most nights.
