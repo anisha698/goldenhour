@@ -14,9 +14,9 @@ interface ForecastData {
 }
 
 function scoreToColor(score: number): string {
-  if (score >= 75) return '#34d399'; // emerald
-  if (score >= 50) return '#fbbf24'; // amber
-  return '#f87171'; // red
+  if (score >= 75) return '#e8612a';
+  if (score >= 50) return '#f0c060';
+  return '#8499cc';
 }
 
 export default function MapPage() {
@@ -43,7 +43,7 @@ export default function MapPage() {
 
       map = new maplibregl.Map({
         container: mapRef.current!,
-        style: 'https://tiles.openfreemap.org/styles/dark',
+        style: 'https://tiles.openfreemap.org/styles/positron',
         center: [-74.01, 40.73],
         zoom: 11.5,
         attributionControl: false,
@@ -98,13 +98,13 @@ export default function MapPage() {
           el.style.cssText = `
             width: 36px; height: 36px;
             border-radius: 50%;
-            background: ${color}22;
+            background: white;
             border: 2px solid ${color};
             display: flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: bold; font-family: monospace;
+            font-size: 11px; font-weight: 600; font-family: monospace;
             color: ${color};
             transition: transform 0.15s;
-            box-shadow: 0 0 12px ${color}44;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
           `;
           el.textContent = String(score.total);
           el.addEventListener('mouseenter', () => (el.style.transform = 'scale(1.2)'));
@@ -120,13 +120,13 @@ export default function MapPage() {
             closeButton: false,
             maxWidth: '220px',
           }).setHTML(`
-            <div style="padding:12px 14px; background:#1c1917; border-radius:12px;">
-              <div style="font-size:11px; color:#a78bfa; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:4px">${spot.borough}</div>
-              <div style="font-size:15px; font-weight:700; color:#f5f5f4; margin-bottom:6px; line-height:1.3">${spot.name}</div>
+            <div style="padding:12px 14px; background:#faf8f5; border-radius:12px;">
+              <div style="font-size:10px; color:#a8a29e; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:4px">${spot.borough}</div>
+              <div style="font-size:15px; font-weight:600; color:#2c2420; margin-bottom:4px; line-height:1.3">${spot.name}</div>
               <div style="font-size:11px; color:#a8a29e; margin-bottom:8px">${score.reason}</div>
               <div style="display:flex; align-items:center; justify-content:space-between;">
-                <span style="font-size:11px; color:#78716c; font-family:monospace">↓ ${sunset}</span>
-                <span style="font-size:12px; color:${color}; font-weight:700; font-family:monospace">${score.total}/100</span>
+                <span style="font-size:11px; color:#c4b5a8; font-family:monospace">↓ ${sunset}</span>
+                <span style="font-size:13px; color:${color}; font-weight:700; font-family:monospace">${score.total}</span>
               </div>
             </div>
           `);
@@ -148,24 +148,24 @@ export default function MapPage() {
   return (
     <div className="h-[calc(100vh-3.5rem)] flex flex-col">
       {/* Controls bar */}
-      <div className="flex items-center gap-4 px-4 py-2 bg-stone-950/90 border-b border-stone-800/60 text-sm flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-stone-500">Tonight&apos;s sunset azimuth:</span>
-          <span className="font-mono text-amber-300">{sunAzimuth ? `${sunAzimuth}°` : '…'}</span>
+      <div className="flex items-center gap-4 px-4 py-2 bg-[#f0ece6]/90 border-b border-stone-200/60 text-sm flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-stone-400 uppercase tracking-widest font-medium">Azimuth tonight</span>
+          <span className="font-mono text-sm text-stone-700">{sunAzimuth ? `${sunAzimuth}°` : '…'}</span>
         </div>
         <div className="flex items-center gap-3 ml-auto">
-          <LegendDot color="#34d399" label="Great (75+)" />
-          <LegendDot color="#fbbf24" label="Good (50–74)" />
-          <LegendDot color="#f87171" label="Fair (<50)" />
+          <LegendDot color="#e8612a" label="Great (75+)" />
+          <LegendDot color="#f0c060" label="Good (50–74)" />
+          <LegendDot color="#8499cc" label="Fair (<50)" />
         </div>
       </div>
 
       {/* Map */}
       <div className="relative flex-1">
         {!data && (
-          <div className="absolute inset-0 flex items-center justify-center z-10 bg-stone-950/80">
-            <div className="text-stone-400 flex items-center gap-3">
-              <div className="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center z-10 bg-[#f0ece6]/80">
+            <div className="text-stone-400 flex items-center gap-3 text-sm">
+              <div className="w-4 h-4 border-2 border-stone-400 border-t-transparent rounded-full animate-spin" />
               Loading forecast…
             </div>
           </div>

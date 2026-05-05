@@ -5,27 +5,45 @@ interface Props {
   size?: 'sm' | 'md' | 'lg';
 }
 
-function scoreColor(score: number): string {
-  if (score >= 75) return 'text-emerald-400 border-emerald-400/40 bg-emerald-400/10';
-  if (score >= 50) return 'text-amber-400 border-amber-400/40 bg-amber-400/10';
-  return 'text-red-400 border-red-400/40 bg-red-400/10';
+function gradientForScore(score: number): string {
+  if (score >= 80) return 'from-[#f5c842] via-[#e8612a] to-[#c4739a]';
+  if (score >= 65) return 'from-[#f5c842] via-[#f09a3e] to-[#e8612a]';
+  if (score >= 45) return 'from-[#6ec6c0] via-[#a8c97a] to-[#f0c060]';
+  return 'from-[#a8c4e0] via-[#8499cc] to-[#b8a8d4]';
 }
 
-function scoreLabel(score: number): string {
-  if (score >= 80) return 'Excellent';
-  if (score >= 65) return 'Good';
-  if (score >= 45) return 'Fair';
-  return 'Poor';
+export function ScoreBar({ score }: { score: number }) {
+  const gradient = gradientForScore(score);
+  return (
+    <div className="flex items-center gap-3">
+      <span className="font-mono text-sm font-semibold text-stone-700 w-6 shrink-0">{score}</span>
+      <div className="flex-1 h-3 bg-stone-200 rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r ${gradient} transition-all duration-700`}
+          style={{ width: `${score}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
 export default function ScoreBadge({ score, size = 'md' }: Props) {
-  const color = scoreColor(score);
-  const sizeClass = size === 'lg' ? 'text-4xl px-4 py-2' : size === 'sm' ? 'text-sm px-2 py-0.5' : 'text-lg px-3 py-1';
+  const gradient = gradientForScore(score);
+  const sizeClass = size === 'lg' ? 'text-5xl' : size === 'sm' ? 'text-lg' : 'text-3xl';
 
   return (
-    <div className={`inline-flex flex-col items-center border rounded-lg font-mono ${color} ${sizeClass}`}>
-      <span className="font-bold leading-none">{score}</span>
-      {size !== 'sm' && <span className="text-xs opacity-70 mt-0.5">{scoreLabel(score)}</span>}
+    <div className="flex flex-col items-end gap-1">
+      <span
+        className={`font-serif font-bold ${sizeClass} bg-gradient-to-br ${gradient} bg-clip-text text-transparent leading-none`}
+      >
+        {score}
+      </span>
+      <div className="w-16 h-1.5 bg-stone-200 rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r ${gradient}`}
+          style={{ width: `${score}%` }}
+        />
+      </div>
     </div>
   );
 }

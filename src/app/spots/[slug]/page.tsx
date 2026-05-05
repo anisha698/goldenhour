@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import ScoreBadge from '@/components/ScoreBadge';
+import SunsetGradient from '@/components/SunsetGradient';
+import { ScoreBar } from '@/components/ScoreBadge';
 import { Spot, ScoreBreakdown, SunInfo, WeatherData } from '@/lib/types';
 
 interface DayData {
@@ -31,17 +32,11 @@ function formatDate(d: string): string {
   });
 }
 
-function ScoreBar({ label, value, max = 100 }: { label: string; value: number; max?: number }) {
+function StatRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-stone-400 text-sm w-24 shrink-0">{label}</span>
-      <div className="flex-1 h-2 bg-stone-800 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-amber-400/70 rounded-full transition-all duration-500"
-          style={{ width: `${(value / max) * 100}%` }}
-        />
-      </div>
-      <span className="text-stone-300 text-sm font-mono w-8 text-right">{value}</span>
+    <div className="flex items-center justify-between py-2 border-b border-stone-100 last:border-0">
+      <span className="text-xs text-stone-400 uppercase tracking-widest font-medium">{label}</span>
+      <span className="font-mono text-sm text-stone-700">{value}</span>
     </div>
   );
 }
@@ -70,12 +65,11 @@ export default function SpotPage() {
       await import('maplibre-gl/dist/maplibre-gl.css');
 
       const { spot, week } = data!;
-      const todaySunInfo = week[0]?.sunInfo;
-      const azimuth = todaySunInfo ? Number(todaySunInfo.azimuth) : 270;
+      const azimuth = week[0]?.sunInfo ? Number(week[0].sunInfo.azimuth) : 270;
 
       map = new maplibregl.Map({
         container: mapRef.current!,
-        style: 'https://tiles.openfreemap.org/styles/dark',
+        style: 'https://tiles.openfreemap.org/styles/positron',
         center: [spot.lng, spot.lat],
         zoom: 13,
         attributionControl: false,
@@ -84,12 +78,10 @@ export default function SpotPage() {
       map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
       map.on('load', () => {
-        // Spot marker
         const el = document.createElement('div');
-        el.style.cssText = `width:16px;height:16px;border-radius:50%;background:#f59e0b;border:3px solid #fbbf24;box-shadow:0 0 16px #f59e0b88;`;
+        el.style.cssText = `width:14px;height:14px;border-radius:50%;background:#e8612a;border:3px solid white;box-shadow:0 2px 8px rgba(232,97,42,0.4);`;
         new maplibregl.Marker({ element: el }).setLngLat([spot.lng, spot.lat]).addTo(map);
 
-        // Sun direction ray
         const rad = ((azimuth - 90) * Math.PI) / 180;
         const dist = 0.06;
         const endLng = spot.lng + dist * Math.cos(rad);
@@ -107,7 +99,7 @@ export default function SpotPage() {
           id: 'sun-ray-line',
           type: 'line',
           source: 'sun-ray',
-          paint: { 'line-color': '#f59e0b', 'line-width': 2, 'line-dasharray': [4, 3] },
+          paint: { 'line-color': '#e8612a', 'line-width': 2, 'line-dasharray': [4, 3], 'line-opacity': 0.7 },
         });
       });
     }
@@ -120,9 +112,9 @@ export default function SpotPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 w-64 bg-stone-800 rounded" />
-          <div className="h-4 w-48 bg-stone-800 rounded" />
-          <div className="h-48 bg-stone-900 rounded-2xl" />
+          <div className="h-64 bg-stone-100 rounded-3xl" />
+          <div className="h-6 w-64 bg-stone-100 rounded" />
+          <div className="h-4 w-48 bg-stone-100 rounded" />
         </div>
       </div>
     );
@@ -131,7 +123,7 @@ export default function SpotPage() {
   if (!data) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10 text-stone-400">
-        Spot not found. <Link href="/" className="text-amber-400 hover:underline">← Back</Link>
+        Spot not found. <Link href="/" className="text-stone-600 hover:underline">← Back</Link>
       </div>
     );
   }
@@ -140,110 +132,98 @@ export default function SpotPage() {
   const today = week[0];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10">
-      {/* Breadcrumb */}
-      <Link href="/" className="text-stone-500 hover:text-amber-400 text-sm flex items-center gap-1 mb-6">
-        ← All spots
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <Link href="/" className="text-xs text-stone-400 uppercase tracking-widest hover:text-stone-600 flex items-center gap-1 mb-6 transition-colors">
+        ← All Spots
       </Link>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start gap-4 mb-8">
-        <div className="flex-1">
-          <span className="text-xs text-amber-400/70 uppercase tracking-wider font-medium">{spot.borough}</span>
-          <h1 className="text-3xl font-bold text-stone-100 mt-1 mb-2">{spot.name}</h1>
-          <p className="text-stone-400 leading-relaxed">{spot.description}</p>
-          <div className="flex flex-wrap gap-2 mt-3">
+      {/* Hero gradient */}
+      <div className="bg-white/60 rounded-3xl border border-stone-200/60 overflow-hidden mb-4">
+        <SunsetGradient score={today?.score.total ?? 0} className="h-52 w-full rounded-none" />
+        <div className="px-6 py-5">
+          <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-1">{spot.borough}</p>
+          <h1 className="font-serif text-3xl text-stone-800 mb-2">{spot.name}</h1>
+          <p className="text-sm text-stone-500 leading-relaxed mb-4">{spot.description}</p>
+          <div className="flex flex-wrap gap-2">
             {spot.best_for.map((tag) => (
-              <span key={tag} className="text-xs bg-stone-800 text-stone-400 px-2 py-1 rounded-lg">{tag}</span>
+              <span key={tag} className="text-xs bg-stone-100 text-stone-500 px-2.5 py-1 rounded-full">{tag}</span>
             ))}
           </div>
         </div>
-        {today && <ScoreBadge score={today.score.total} size="lg" />}
       </div>
 
-      {/* Today's breakdown */}
-      {today && (
-        <div className="bg-stone-900/60 border border-stone-700/50 rounded-2xl p-6 mb-6">
-          <h2 className="text-stone-200 font-semibold mb-1">Tonight&apos;s Forecast</h2>
-          <p className="text-stone-500 text-sm mb-4">{today.score.reason}</p>
-
-          <div className="grid sm:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <ScoreBar label="Cloud cover" value={today.score.cloud_score} />
-              <ScoreBar label="Visibility" value={today.score.visibility_score} />
-              <ScoreBar label="Azimuth align" value={today.score.azimuth_score} />
+      <div className="grid sm:grid-cols-2 gap-4 mb-4">
+        {/* Tonight's score */}
+        {today && (
+          <div className="bg-white/60 border border-stone-200/60 rounded-2xl p-5">
+            <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-3">Tonight&apos;s Forecast</p>
+            <div className="mb-3">
+              <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-2">% Full Visibility</p>
+              <ScoreBar score={today.score.total} />
             </div>
-            <div className="space-y-2 text-sm">
-              <Row label="Sunset" value={formatTime(today.sunInfo.sunsetTime)} />
-              <Row label="Golden hour" value={`${formatTime(today.sunInfo.goldenHourStart)} – ${formatTime(today.sunInfo.goldenHourEnd)}`} />
-              <Row label="Sun azimuth" value={`${Math.round(Number(today.sunInfo.azimuth))}°`} />
-              <Row label="Ideal azimuth" value={`${spot.ideal_azimuth}°`} />
+            <p className="text-xs text-stone-400 mb-4 leading-relaxed">{today.score.reason}</p>
+            <div>
+              <StatRow label="Sunset" value={formatTime(today.sunInfo.sunsetTime)} />
+              <StatRow label="Golden Hour" value={formatTime(today.sunInfo.goldenHourStart)} />
+              <StatRow label="Sun Azimuth" value={`${Math.round(Number(today.sunInfo.azimuth))}°`} />
+              <StatRow label="Ideal Azimuth" value={`${spot.ideal_azimuth}°`} />
               {today.weather && (
                 <>
-                  <Row label="High clouds" value={`${today.weather.cloudcover_high}%`} />
-                  <Row label="Visibility" value={`${(today.weather.visibility / 1000).toFixed(0)} km`} />
+                  <StatRow label="High Clouds" value={`${today.weather.cloudcover_high}%`} />
+                  <StatRow label="Visibility" value={`${(today.weather.visibility / 1000).toFixed(0)} km`} />
+                  <StatRow label="Humidity" value={`${today.weather.relative_humidity_2m}%`} />
                 </>
               )}
             </div>
           </div>
+        )}
+
+        {/* Getting there */}
+        <div className="flex flex-col gap-4">
+          <div className="bg-white/60 border border-stone-200/60 rounded-2xl p-5 flex-1">
+            <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-2">Getting There</p>
+            <p className="text-sm text-stone-600 leading-relaxed">{spot.getting_there}</p>
+          </div>
+
+          {/* Mini map */}
+          <div className="rounded-2xl overflow-hidden border border-stone-200/60" style={{ height: 180 }}>
+            <div ref={mapRef} className="w-full h-full" />
+          </div>
         </div>
-      )}
-
-      {/* Mini map */}
-      <div className="rounded-2xl overflow-hidden border border-stone-700/50 mb-6" style={{ height: 240 }}>
-        <div ref={mapRef} className="w-full h-full" />
-      </div>
-
-      {/* Getting there */}
-      <div className="bg-stone-900/40 border border-stone-700/40 rounded-2xl p-5 mb-6">
-        <h3 className="text-stone-200 font-semibold mb-2 flex items-center gap-2">
-          <span>🚇</span> Getting There
-        </h3>
-        <p className="text-stone-400 text-sm leading-relaxed">{spot.getting_there}</p>
       </div>
 
       {/* 7-day forecast */}
-      <div className="mb-8">
-        <h2 className="text-xl font-semibold text-stone-200 mb-4">7-Day Forecast</h2>
+      <div className="bg-white/60 border border-stone-200/60 rounded-2xl p-5 mb-4">
+        <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-3">7-Day Forecast</p>
         <div className="space-y-2">
           {week.map((day, i) => (
-            <div
-              key={day.date}
-              className="flex items-center gap-4 bg-stone-900/50 border border-stone-800/50 rounded-xl px-4 py-3"
-            >
-              <span className="text-stone-400 text-sm w-24 shrink-0">
+            <div key={day.date} className="flex items-center gap-3">
+              <span className="text-xs text-stone-400 w-20 shrink-0">
                 {i === 0 ? 'Today' : formatDate(day.date)}
               </span>
-              <div className="flex-1 h-1.5 bg-stone-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${day.score.total}%`,
-                    background: day.score.total >= 75 ? '#34d399' : day.score.total >= 50 ? '#fbbf24' : '#f87171',
-                  }}
-                />
+              <div className="flex-1">
+                <ScoreBar score={day.score.total} />
               </div>
-              <span className="font-mono text-sm text-stone-300 w-8 text-right">{day.score.total}</span>
-              <span className="text-stone-500 text-xs font-mono w-20 text-right">
-                ↓ {formatTime(day.sunInfo.sunsetTime)}
+              <span className="text-xs text-stone-300 font-mono w-16 text-right">
+                {formatTime(day.sunInfo.sunsetTime)}
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Best dates this year */}
+      {/* Best dates */}
       {bestDates.length > 0 && (
-        <div>
-          <h2 className="text-xl font-semibold text-stone-200 mb-2">Best Dates This Year</h2>
-          <p className="text-stone-500 text-sm mb-4">
-            Dates when the sun azimuth aligns within ±15° of this spot&apos;s ideal {spot.ideal_azimuth}° viewing direction.
+        <div className="bg-white/60 border border-stone-200/60 rounded-2xl p-5">
+          <p className="text-xs text-stone-400 uppercase tracking-widest font-medium mb-1">Best Dates This Year</p>
+          <p className="text-xs text-stone-400 mb-3">
+            When sun azimuth aligns within ±15° of {spot.ideal_azimuth}°
           </p>
           <div className="flex flex-wrap gap-2">
             {bestDates.map((d) => (
               <span
                 key={d.date}
-                className="text-xs bg-amber-900/30 border border-amber-700/30 text-amber-300 px-3 py-1.5 rounded-lg font-mono"
+                className="text-xs bg-stone-100 hover:bg-stone-200 text-stone-600 px-3 py-1.5 rounded-full font-mono transition-colors"
               >
                 {formatDate(d.date)} · {d.azimuth}°
               </span>
@@ -251,15 +231,6 @@ export default function SpotPage() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between">
-      <span className="text-stone-500">{label}</span>
-      <span className="text-stone-200 font-mono">{value}</span>
     </div>
   );
 }
